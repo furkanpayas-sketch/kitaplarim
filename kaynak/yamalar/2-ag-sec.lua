@@ -344,4 +344,18 @@ if var and N and N.toggleWifiOn then
         bagla(function() if bitince then pcall(bitince) end end, nil, true, uzun)
     end
 end
+-- Pencerelerimizdeki "Açık" düğmesi ToggleWifi olayını yollar; KOReader bu olayda toggleWifiOn'u çağırmadan ekranı 8 saniye bekleterek açıyordu
+local lvar, L = pcall(require, "ui/network/networklistener")
+if lvar and L and L.onToggleWifi and N and N.toggleWifiOn then
+    local eski = L.onToggleWifi
+    function L:onToggleWifi(...)
+        if N:isWifiOn() then return eski(self, ...) end
+        N:toggleWifiOn()
+    end
+    local eski_ac = L.onInfoWifiOn
+    function L:onInfoWifiOn(...)
+        if N:isOnline() then return eski_ac(self, ...) end
+        N:toggleWifiOn()
+    end
+end
 package.loaded["rm_ag_sec"] = { bagla = bagla, ac = function() is_ = nil; listele() end, suanki = suanki, ayikla = ayikla, baglan = baglan }

@@ -1,7 +1,7 @@
--- İnternet > "Sistemi güncelle": sistemimizin yeni hâlini internetten getirir. Yalnız görünüm ve özellik dosyaları gelir;
+-- İnternet > "Sistemi güncelle": sistemimizin yeni hâlini internetten getirir. Yalnız görünüm, özellik ve Osmanlıca sözlük dosyaları gelir;
 -- kitaplara, notlara, koleksiyonlara, ayarlara dokunmaz. İmzası tutmayan, eksik ya da eski yenilik kurulmaz (1-emniyet.lua geri döndürür).
 -- YAYIN: yükleyici/internet/yayin.py; YAPI'yı o artırır. ADRES boşken satır görünmez. Kapatmak için bu dosyayı silin.
-local YAPI = 67
+local YAPI = 68
 local ADRES = os.getenv("RM_YENILIK") or "https://kitaplarim-yenilik.pages.dev/"
 local YEDEK = os.getenv("RM_YENILIK2") or "https://raw.githubusercontent.com/furkanpayas-sketch/kitaplarim/main/" -- ikinci adres: ilki cevap vermezse kendiliğinden buna geçilir
 local ANAHTAR = "b7caf8144e1579dd1b955a36acb1cb186d8819deb7a6c0dd663ea21703d7c6af"
@@ -76,6 +76,21 @@ local function getir(ad, en_cok)
     return nil, neden
 end
 local function izinli(y) return not y:find("..", 1, true) and (y:match("^patches/2%-[^/]+%.lua$") or y:match("^icons/rm%.[^/]+%.svg$")) end
+-- Sözlük ayrı pakettir ("veri"): eski sistemler bu alanı tanımaz, atlar. Sürümü SQLite başlığındaki user_version'dır (61-64. bayt); yalnız daha yenisi iner
+local VERI = { ["data/osmanlica.sqlite"] = true }
+local function veri_surumu(yol)
+    local f = io.open(ANA .. "/" .. yol, "rb")
+    if not f then return -1 end
+    f:seek("set", 60)
+    local a, b, c, d = (f:read(4) or ""):byte(1, 4)
+    f:close()
+    return d and ((a * 256 + b) * 256 + c) * 256 + d or -1
+end
+local function yeni_veri(l)
+    local t = {}
+    for _, x in ipairs(l.veri or {}) do if x.surum > veri_surumu(x.yol) then t[#t + 1] = x end end
+    return t
+end
 local function coz(s) -- imzalı liste; dönen: tablo ya da nil, neden
     local imza, metin = (s or ""):match("^(%x+)\n(.+)$")
     if not imza or not imza_tamam(imza, metin) then return nil, "imza" end
@@ -83,6 +98,10 @@ local function coz(s) -- imzalı liste; dönen: tablo ya da nil, neden
     if not ok or type(l) ~= "table" or type(l.no) ~= "number" or type(l.dosyalar) ~= "table" or type(l.paket) ~= "string" or not l.paket:match("^yenilik%-%d+%.bin$") then return nil, "imza" end
     for _, x in ipairs(l.dosyalar) do if not izinli(x[1]) then return nil, "imza" end end
     for _, y in ipairs(l.sil or {}) do if not y:match("^patches/2%-[^/]+%.lua$") or y:find("..", 1, true) then return nil, "imza" end end
+    if l.veri ~= nil and type(l.veri) ~= "table" then return nil, "imza" end
+    for _, x in ipairs(l.veri or {}) do
+        if type(x) ~= "table" or not VERI[x.yol] or type(x.surum) ~= "number" or type(x.boy) ~= "number" or type(x.sha) ~= "string" or type(x.paket) ~= "string" or not x.paket:match("^sozluk%-%d+%.bin$") then return nil, "imza" end
+    end
     return l
 end
 local function uyar(l) -- bu yenilik altyapının bu sürümüyle denendi mi
@@ -120,23 +139,31 @@ local function bak_cocuk()
     l, neden = coz(s)
     if not l then return { hata = neden } end
     local bozuk = tonumber(oku(ANA .. "/rm_geri_dondu") or "") or 0
-    if l.no <= YAPI or l.no <= bozuk then return { sonuc = "yok" } end
+    local yeni, veri = l.no > YAPI and l.no > bozuk, l.no ~= bozuk and yeni_veri(l) or {}
+    if not yeni and #veri == 0 then return { sonuc = "yok" } end
     if not uyar(l) then return { hata = "surum" } end
-    return { sonuc = "var", tarih = l.tarih, yazi = l.yazi or {}, liste = s }
+    local yazi = {}
+    for _, y in ipairs(yeni and l.yazi or {}) do yazi[#yazi + 1] = y end
+    for _, x in ipairs(veri) do yazi[#yazi + 1] = x.yazi end
+    return { sonuc = "var", tarih = l.tarih, yazi = yazi, liste = s }
 end
 local function kur_cocuk(s)
     local l, neden = coz(s)
-    if not l or l.no <= YAPI then return { hata = neden or "imza" } end
+    local veri = l and yeni_veri(l) or {}
+    if not l or l.no <= YAPI and #veri == 0 then return { hata = neden or "imza" } end
+    local yeni = l.no > YAPI
     if not uyar(l) then return { hata = "surum" } end
     local sha = require("ffi/sha2").sha256
     local b
-    b, neden = getir(l.paket, EN_BUYUK)
-    if not b then return { hata = "ulasilamadi", neden = neden } end
-    if #b ~= l.boy then return { hata = "eksik" } end
+    if yeni then
+        b, neden = getir(l.paket, EN_BUYUK)
+        if not b then return { hata = "ulasilamadi", neden = neden } end
+        if #b ~= l.boy then return { hata = "eksik" } end
+    end
     lfs.mkdir(ANA .. "/cache"); lfs.mkdir(INEN)
     ffiUtil.purgeDir(INEN); lfs.mkdir(INEN)
     local yeniler, i, toplam = {}, 1, 0
-    for n, x in ipairs(l.dosyalar) do
+    for n, x in ipairs(yeni and l.dosyalar or {}) do
         local p = b:sub(i, i + x[2] - 1)
         i = i + x[2]
         local var = lfs.attributes(ANA .. "/" .. x[1], "size") == x[2] and oku(ANA .. "/" .. x[1]) == p
@@ -149,10 +176,20 @@ local function kur_cocuk(s)
             toplam = toplam + #p
         end
     end
+    b = nil
+    for n, x in ipairs(veri) do
+        local p
+        p, neden = getir(x.paket, EN_BUYUK)
+        if not p then return { hata = "ulasilamadi", neden = neden } end
+        if #p ~= x.boy or sha(p) ~= x.sha then return { hata = "eksik" } end
+        local g = INEN .. "/v" .. n
+        if not yaz(g, p) or lfs.attributes(g, "size") ~= #p then return { hata = "yazilamadi" } end
+        yeniler[#yeniler + 1] = { y = x.yol, kaynak = g }
+    end
     local E = package.loaded["rm_emniyet"]
     if not E then return { hata = "yazilamadi", neden = "emniyet yok" } end
     yaz(DURUM, JSON.encode({ kuruyor = true }))
-    local ok, oldu = pcall(E.kur, yeniler, l.sil, l.no)
+    local ok, oldu = pcall(E.kur, yeniler, yeni and l.sil or nil, l.no)
     if not ok then pcall(E.geri); neden = oldu end
     ffiUtil.purgeDir(INEN)
     if not ok or not oldu then return { hata = "yazilamadi", neden = neden } end
