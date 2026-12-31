@@ -36,10 +36,11 @@ Kobo Clara HD ve Kobo Forma için hazırlandı. Başka modellerde denenmedi.
 |---|---|
 | `kaynak/yamalar` | Ekranların ve özelliklerin kaynak kodu |
 | `kaynak/simgeler` | Simgeler ve çizimler |
+| `surum.txt`, `yenilik-67.bin` | Kurulu Kobo'ların aldığı imzalı güncelleme (sürüm 67) |
 | `LICENSE` | Lisans metni |
 
 ## Lisans ve teşekkür
 
 Bu sistem [KOReader](https://koreader.rocks) üzerine kurulmuştur. KOReader ekibine teşekkürler.
 
-Kaynak dosyaları sürüm 66'ya aittir. Affero GPL v3 lisansıyla, garantisiz dağıtılır. Kurmadan önce kitaplarını ve notlarını yedekle. Rakuten Kobo ve KOReader ile resmî bir bağı yoktur.
+Kaynak dosyaları sürüm 67'ye aittir. Affero GPL v3 lisansıyla, garantisiz dağıtılır. Kurmadan önce kitaplarını ve notlarını yedekle. Rakuten Kobo ve KOReader ile resmî bir bağı yoktur.
