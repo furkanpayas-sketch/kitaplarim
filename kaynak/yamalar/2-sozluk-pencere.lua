@@ -58,7 +58,8 @@ local function bas_kur(self) -- kelime, sözlüğün adı, sağda "‹ 1 / 2 ›
             { text = "›", boy = 26, callback = function() self:onChangeToNextDict() end } }, P.px(156), { ara = 0, tur = "bos", height = P.px(42) }))
     end
     local kelime = ayir(self.lookupword, self.rm_anlamda and self.rm_tam or self.definition, self.is_html)
-    local alt = self.dictionary or ""
+    local s = self.results[self.dict_index]
+    local alt = s and s.rm_ad or self.dictionary or "" -- rm_ad: 2-osmanlica.lua
     local aranan = type(self.word) == "string" and self.word or ""
     if aranan ~= "" and #aranan <= 40 and aranan:lower() ~= (self.lookupword or ""):lower() then alt = alt .. "  ·  " .. aranan end
     if u[1] then u[1]:free() end

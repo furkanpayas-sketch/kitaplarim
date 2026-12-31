@@ -1,8 +1,9 @@
 -- İnternet > "Sistemi güncelle": sistemimizin yeni hâlini internetten getirir. Yalnız görünüm ve özellik dosyaları gelir;
 -- kitaplara, notlara, koleksiyonlara, ayarlara dokunmaz. İmzası tutmayan, eksik ya da eski yenilik kurulmaz (1-emniyet.lua geri döndürür).
 -- YAYIN: yükleyici/internet/yayin.py; YAPI'yı o artırır. ADRES boşken satır görünmez. Kapatmak için bu dosyayı silin.
-local YAPI = 66
+local YAPI = 67
 local ADRES = os.getenv("RM_YENILIK") or "https://kitaplarim-yenilik.pages.dev/"
+local YEDEK = os.getenv("RM_YENILIK2") or "https://raw.githubusercontent.com/furkanpayas-sketch/kitaplarim/main/" -- ikinci adres: ilki cevap vermezse kendiliğinden buna geçilir
 local ANAHTAR = "b7caf8144e1579dd1b955a36acb1cb186d8819deb7a6c0dd663ea21703d7c6af"
 
 local DataStorage = require("datastorage")
@@ -45,12 +46,12 @@ local function imza_tamam(imza, metin)
     if not ok then logger.warn("yenilik, imza:", r) end
     return ok and r == 1
 end
-local function getir(ad, en_cok)
+local function getir_yer(adres, ad, en_cok)
     local ltn12, util_ = require("ltn12"), require("socketutil")
-    local istek = ADRES:match("^https:") and require("ssl.https") or require("socket.http")
+    local istek = adres:match("^https:") and require("ssl.https") or require("socket.http")
     local t, n = {}, 0
     util_:set_timeout(20, 300)
-    local _, kod = istek.request({ url = ADRES .. ad, sink = function(p)
+    local _, kod = istek.request({ url = adres .. ad, sink = function(p)
         if p then
             n = n + #p
             if n > en_cok then return nil, "büyük" end
@@ -61,6 +62,18 @@ local function getir(ad, en_cok)
     util_:reset_timeout()
     if kod ~= 200 then return nil, tostring(kod) end
     return table.concat(t)
+end
+local calisan -- bu işte cevap veren adres; paket de önce ondan istenir
+local function getir(ad, en_cok)
+    local yerler, neden = { ADRES }, nil
+    if YEDEK ~= "" then table.insert(yerler, calisan == YEDEK and 1 or 2, YEDEK) end
+    for _, y in ipairs(yerler) do
+        local s, n = getir_yer(y, ad, en_cok)
+        if s and (ad ~= "surum.txt" or s:match("^%x+\n{")) then calisan = y; return s end -- engel sayfası da 200 dönebilir: liste değilse ötekine bak
+        n = n or "beklenmeyen sayfa"
+        if not neden or neden == "404" then neden = n end -- 404 yalnız hepsi 404 derse "yenilik yok" sayılır
+    end
+    return nil, neden
 end
 local function izinli(y) return not y:find("..", 1, true) and (y:match("^patches/2%-[^/]+%.lua$") or y:match("^icons/rm%.[^/]+%.svg$")) end
 local function coz(s) -- imzalı liste; dönen: tablo ya da nil, neden
@@ -86,7 +99,7 @@ local function giris_istiyor()
         local _, kod, bas = require("socket.http").request({ url = ADRES:gsub("^https", "http") .. "surum.txt", redirect = false, sink = require("ltn12").sink.null() })
         util_:reset_timeout()
         if type(kod) ~= "number" then return false end
-        return not (kod >= 300 and kod < 400 and type(bas) == "table" and (bas.location or ""):sub(1, #ADRES) == ADRES)
+        return not (kod >= 300 and kod < 400 and type(bas) == "table" and (bas.location or ""):sub(1, #ADRES) == ADRES) and kod
     end)
     return ok and r
 end
@@ -98,7 +111,11 @@ local function bak_cocuk()
         if i < 3 then ffiUtil.sleep(3) end
     end
     if neden == "404" then return { sonuc = "yok" } end -- daha hiç yenilik yayınlanmadı
-    if not s then return { hata = giris_istiyor() and "giris" or "ulasilamadi", neden = neden } end
+    if not s then
+        if tonumber(neden) then return { hata = "ulasilamadi", neden = neden } end -- güvenli bağlantı kuruldu, sitenin kendisi geri çevirdi: suç Wi-Fi'nin değil
+        local kod = giris_istiyor()
+        return { hata = kod and "giris" or "ulasilamadi", neden = neden, kod = kod or nil }
+    end
     local l
     l, neden = coz(s)
     if not l then return { hata = neden } end
@@ -201,7 +218,7 @@ local function yeniden() UIManager:broadcastEvent(Event:new("Restart")) end
 local function bitti(d)
     local i = birak()
     if not i then return end
-    if d.neden then logger.warn("yenilik:", d.hata, d.neden) end
+    if d.neden then logger.warn("yenilik:", d.hata, d.neden, d.kod) end
     local h = HATA[d.hata]
     if d.sonuc == "yok" then pencere("Sistemin güncel", "Kobo'nda en son hâli yüklü." .. (i.wifi and " Wi-Fi kapandı." or ""), nil, tek("Tamam"))
     elseif d.sonuc == "kuruldu" then pencere("Sistem güncellendi", "Ekran bir kez kapanıp açılacak. Kaldığın yer kaybolmaz.", nil, tek("Tamam", yeniden))
@@ -210,7 +227,7 @@ local function bitti(d)
         local n = d.hata == "ulasilamadi" and tostring(d.neden or ""):lower() or "" -- sebep düz sözle yazılsın: fotoğraftan da anlaşılır
         local alt = n:find("certificate") and "Sitenin güvenlik belgesi doğrulanamadı." or n:find("host") and "Sitenin adresi bulunamadı."
             or (n:find("timeout") or n:find("wantread")) and "Site zamanında cevap vermedi." or n:find("refused") and "Site bağlantıyı kabul etmedi."
-            or n:match("^%d+$") and "Site şu an çalışmıyor (" .. n .. ")." or h[2]
+            or n:match("^%d+$") and "Site isteği geri çevirdi (" .. n .. ")." or h[2] .. (d.kod and " (" .. tostring(d.kod) .. ")" or "")
         local A = (d.hata == "giris" or d.hata == "ulasilamadi" or d.hata == "wifi") and package.loaded["rm_ag_sec"] -- 2-ag-sec.lua
         if A then
             pencere(h[1], alt, nil, function(p) return { { text = "Yeniden dene", callback = function() p:kapat(); al(i.ui) end },
@@ -224,6 +241,11 @@ local function basla(f, ...)
     local a = { ... }
     os.remove(DURUM)
     is.pid = ffiUtil.runInSubProcess(function()
+        pcall(function() -- ağ değişince eski ağın ad çözücüsü bellekte kalıyor (eski glibc): yeni ağınki okunsun
+            local C = require("ffi")
+            pcall(C.cdef, "int __res_init(void);")
+            C.C.__res_init()
+        end)
         local ok, d = pcall(f, unpack(a))
         if not ok then d = { hata = "ulasilamadi", neden = tostring(d) } end
         yaz(DURUM, JSON.encode(d))
@@ -274,13 +296,18 @@ bekle = function()
     if d.sonuc == "var" then return var_ekrani(d) end
     bitti(d)
 end
-al = function(ui)
+al = function(ui, biz_actik)
     if is then return end
-    is = { ui = ui, uyku = PluginShare.pause_auto_suspend, wifi = not wifi_acik() }
+    local W, biz = package.loaded["rm_ag_sec"], biz_actik or not wifi_acik()
+    if W and W.bagla and biz_actik == nil then -- önce bağlantı: tanımadığı evde ağ listesi gelir, seçilince buradan sürer
+        return W.bagla(function() al(ui, biz) end, function() if biz then pcall(function() ag():disableWifi(nil, true) end) end end)
+    end
+    is = { ui = ui, uyku = PluginShare.pause_auto_suspend, wifi = biz }
     PluginShare.pause_auto_suspend = true
     goster("Güncelleme aranıyor", "Birkaç saniye sürer.")
     UIManager:forceRePaint()
     UIManager:scheduleIn(1, bekle)
+    if W and W.bagla then return end -- bağlantı hazır; "bekle" üç saniye sonra başlar
     UIManager:nextTick(function()
         if not is then return end
         local ok, r = pcall(function() return ag():turnOnWifiAndWaitForConnection(function() if is and not is.pid then basla(bak_cocuk) end end) end)

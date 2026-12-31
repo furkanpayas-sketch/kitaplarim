@@ -337,7 +337,14 @@ end
 basla = function()
     os.remove(DURUM)
     local h, l = hesap(), sira()
-    is.pid = ffiUtil.runInSubProcess(function() pcall(cocuk, h, l) end) or nil
+    is.pid = ffiUtil.runInSubProcess(function()
+        pcall(function() -- ağ değişince eski ağın ad çözücüsü bellekte kalıyor (eski glibc): yeni ağınki okunsun
+            local C = require("ffi")
+            pcall(C.cdef, "int __res_init(void);")
+            C.C.__res_init()
+        end)
+        pcall(cocuk, h, l)
+    end) or nil
     if not is.pid then return sonuc("ag") end
 end
 bekle = function()
@@ -362,12 +369,18 @@ giderken = function(adim)
     UIManager:unschedule(kipirda)
     UIManager:scheduleIn(0.5, kipirda)
 end
-local function gonder(sessiz)
+local function gonder(sessiz, biz_actik)
     if is or #sira() == 0 or not hazir(hesap()) then return end
     durumu_isle() -- yarıda kalmış önceki işten
     if #sira() == 0 then return end
     local acik = bagli()
     if sessiz and not acik then return end
+    local W = package.loaded["rm_ag_sec"]
+    if not acik and W and W.bagla and biz_actik == nil then -- tanımadığı evde ağ listesi gelir; seçilince mail buradan sürer
+        local ok, a = pcall(function() return ag():isWifiOn() end)
+        local biz = not (ok and a)
+        return W.bagla(function() package.loaded["rm_mail"].gonder(nil, biz) end, function() if biz then pcall(function() ag():disableWifi(nil, true) end) end end)
+    end
     is = { sessiz = sessiz, uyku = PluginShare.pause_auto_suspend }
     PluginShare.pause_auto_suspend = true
     if not sessiz then
@@ -375,7 +388,7 @@ local function gonder(sessiz)
         UIManager:forceRePaint()
     end
     UIManager:scheduleIn(1, bekle)
-    if acik then return basla() end
+    if acik then is.wifi = biz_actik or nil; return basla() end
     local ok, a = pcall(function() return ag():isWifiOn() end)
     is.wifi = not (ok and a)
     UIManager:nextTick(function()

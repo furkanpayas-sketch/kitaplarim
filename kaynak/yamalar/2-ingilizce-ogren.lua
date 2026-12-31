@@ -182,7 +182,7 @@ function ReaderDictionary:startSdcv(word, ...)
     local ok, hata = pcall(kaydet, self, word, L)
     if not ok then logger.warn("ingilizce, kayıt:", hata) end
     for _, r in ipairs(L) do
-        if not r.is_html and (r.definition:find("^[^\n]- → ") or r.definition:find("^[^\n]-  %([^\n]-%)\n")) then
+        if not r.is_html and (r.definition:find("^[^\n]- → ") or r.definition:find("^[^\n]-  %([^\n]-%)\n") or r.definition:find("^[^\n]+\n\nÖteki anlamları\n")) then
             local iyi, d = pcall(bicimle, r.definition)
             if iyi then r.definition = d end
         end

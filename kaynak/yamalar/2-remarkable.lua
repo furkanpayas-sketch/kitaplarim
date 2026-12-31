@@ -5,8 +5,7 @@
 local KOK = "/mnt/onboard/Kitaplar"
 local KOK_ADI = "Kitaplarım"
 -- karttaki klasör adı -> ekranda görünen ad
-local GORUNEN = {
-}
+local GORUNEN = package.loaded["rm_klasor_ad"] or {} -- 2-adlar.lua verir, her Kobo'da kendine göre
 
 local DataStorage = require("datastorage")
 local logger = require("logger")
@@ -387,7 +386,7 @@ function Ust:paintTo(bb, x, y)
     -- Kobo'nunki gibi: saat solda, şarj sağda
     local saat, sarj = self.gosterilen:match("^(%d+:%d+)%s*(.*)$")
     if package.loaded["rm_ada"] then package.loaded["rm_ada"](bb, x, y, d.w) end -- 2-a-pil.lua
-    local soluk = package.loaded["rm_ton"] or Blitbuffer.COLOR_BLACK -- saat ve pil koyu olunca kapaklar soluk görünüyor (kullanıcı, 2026-12-27)
+    local soluk = package.loaded["rm_ton"] or Blitbuffer.COLOR_BLACK -- saat ve pil koyu olunca kapaklar soluk görünüyor
     local a = yaz(saat and bilgi and saat .. "   ·   " .. bilgi or saat or bilgi or "", 16, soluk, math.floor((d.w - px(ADA_EN)) / 2) - k - px(10), true)
     a:paintTo(bb, x + k, y + px(7)); a:free()
     if saat and sarj ~= "" then
@@ -1204,9 +1203,14 @@ local function kapak_yamasi()
         for i, k in pairs(self.kapaklar or {}) do k:free(); self.kapaklar[i] = nil end
         return WidgetContainer.free(self, ...)
     end
-    local function serinin_kitaplari(yol) -- ilk üç kitap, numara sırasıyla
+    local seri_depo = {} -- seri -> kitapları; klasörün değişme tarihi aynı kaldıkça karttan yeniden okunmaz
+    local function serinin_kitaplari(yol) -- numara sırasıyla
+        local lfs = require("libs/libkoreader-lfs")
+        local z, d = lfs.attributes(yol, "modification"), seri_depo[yol]
+        if d and z and d.z == z and d.depo == depo then return d.t end
         local t = {}
-        for ad in require("libs/libkoreader-lfs").dir(yol) do
+        seri_depo[yol] = { z = z, depo = depo, t = t }
+        for ad in lfs.dir(yol) do
             if ad:sub(1, 1) ~= "." and KITAP_UZANTI[(ad:match("%.(%w+)$") or ""):lower()] then t[#t + 1] = ad end
         end
         table.sort(t, function(a, b) return sira(a) < sira(b) end)

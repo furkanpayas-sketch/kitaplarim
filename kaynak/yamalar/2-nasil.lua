@@ -2,12 +2,14 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 7
+local SURUM = 8
 local YENI = {
     yazi = {
-        { "rm.internet", "Wi-Fi işaretine dokun, “Başka ağa geç” ile yakındaki ağlardan birini seç." },
-        { "rm.geri", "Bağlanamazsa Kobo önceki ağına kendiliğinden döner." },
-        { "rm.cihaz", "Dışarıda telefonunun internetini paylaşıp güncelleyebilirsin." },
+        { "rm.internet", "Kobo Wi-Fi'ye bağlanırken sen okumaya devam et, ekran seni bekletmez." },
+        { "rm.dokun", "Yeni bir yerdeysen yakındaki ağlar karşına gelir, istediğine dokunman yeter." },
+        { "rm.asagi", "Güncelleme bir yerden gelmezse Kobo öbürüne kendisi bakar." },
+        { "rm.sozluk", "Eski bir kelimeye dokununca doğru anlamı bulman artık daha kolay." },
+        { "rm.liste", "Kobo'nun kendi ekranında, alttaki NickelMenu düğmesinin yeni adı Kısayollar." },
     },
     kart = {},
 }

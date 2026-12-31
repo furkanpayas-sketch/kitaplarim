@@ -1037,14 +1037,18 @@ gidis_penceresi = function()
     is.pencere = p
     p:ac()
 end
-al = function(ui, kip) -- kip: "telefon" ya da boş (Mac)
+al = function(ui, kip, biz_actik) -- kip: "telefon" ya da boş (Mac)
     if is then -- pencere kapatılmıştı, iş arkada sürüyor
         if is.pencere.kapandi then
             if is.pid and is.ekran == "kod" then kod_penceresi() else gidis_penceresi() end
         end
         return
     end
-    is = { ui = ui, kip = kip, d = {}, bekle = 0, uyku = PluginShare.pause_auto_suspend, wifi = not wifi_acik() }
+    local W, biz = package.loaded["rm_ag_sec"], biz_actik or not wifi_acik()
+    if W and W.bagla and biz_actik == nil then -- önce bağlantı: ekran donmaz, tanımadığı evde ağ listesi gelir
+        return W.bagla(function() al(ui, kip, biz) end, function() if biz then pcall(function() ag():disableWifi(nil, true) end) end end)
+    end
+    is = { ui = ui, kip = kip, d = {}, bekle = 0, uyku = PluginShare.pause_auto_suspend, wifi = biz }
     PluginShare.pause_auto_suspend = true
     gidis_penceresi()
     UIManager:forceRePaint()

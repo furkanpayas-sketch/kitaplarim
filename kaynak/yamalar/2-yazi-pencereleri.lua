@@ -203,6 +203,16 @@ if Ag then -- kapanınca alttaki sayfa yarım kalmasın; liste gelirken biriken 
     end
 end
 
+local Lv = sinif("ui/widget/listview")
+if Lv and Lv.onSwipe then -- ağ listesi yalnız yana kayıyordu; yukarı-aşağı da kaysın
+    local yana = Lv.onSwipe
+    function Lv:onSwipe(arg, g)
+        if g.direction == "north" then self:nextPage(); return true end
+        if g.direction == "south" and (self.show_page or 1) > 1 then self:prevPage(); return true end
+        return yana(self, arg, g)
+    end
+end
+
 -- 6) Yazı tipi ve "neyle açılsın": geniş, yuvarlak köşeli --------------------------------------------------------------------------------
 local Tip = sinif("ui/widget/fontchooser")
 if Tip then

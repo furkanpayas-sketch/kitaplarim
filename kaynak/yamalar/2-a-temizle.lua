@@ -1,6 +1,6 @@
 -- Kapaklarda önceki sayfanın izi kalmasın: sayfa değişince ekran yalnız değişen noktaları yeniler, eski kapağın gölgesi kalır.
 -- KACTA sayfa değişince bir, parmak durunca, yalnız kapakların yeri bir kez tazelenir (kitaptaki gibi). Arada hiç yanıp sönmez:
--- her duruşta tazelemek kullanıcıyı rahatsız etti ("selektör gibi", 27 Aralık 2026).
+-- her duruşta tazelemek ekranı çok sık yanıp söndürüyordu.
 -- Sayfa değişiminin kendisi de çakmaz: "ui" yenilemesi resimlerde siyah-beyaz çakan türü (AUTO -> GC16) seçiyor; onun yerine kitap
 -- sayfalarının kullandığı yumuşak tür (REAGL) kullanılır.
 -- Resimler bununla da çevirişte bir kez çakar; hiç çakmayan hızlı tür (DU, noktalı) denendi, kapaklar soluk ve bozuk çıktı, geri alındı.

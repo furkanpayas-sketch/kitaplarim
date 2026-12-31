@@ -82,15 +82,47 @@ local function ozel(w) -- özel ad ya da saygıyla büyük yazılan: kesmeden so
     if AD[son(k)] and not sapkali_mi(H) then return nil, true end
     return w, tam
 end
+local function tutar(r, H, n) -- kelimenin harfleri köktekiyle şapkasına kadar aynı mı (sâkîn- : sâkî, sâkin değil; hâli-nde : hâl, hâlî değil)
+    for _, x in ipairs(r) do
+        local v, ayni = V(x), true
+        for i = 1, math.min(n, #v) do if H[i] ~= v[i] then ayni = false; break end end
+        if ayni then return true end
+    end
+    return false
+end
+local function uzak(r, H, n) -- okunuş parçası (kalû, kanâ, dallû): ekte şapka var, kökün şapkaları da tutmuyor
+    local ek = false
+    for i = n + (H[n + 1] == "î" and 2 or 1), #H do ek = ek or SAPKA[H[i]] ~= nil end
+    if not ek then return false end
+    for _, x in ipairs(r) do
+        local v, ayni = V(x), true
+        for i = 1, math.min(n, #v) do
+            if (SAPKA[H[i]] ~= nil) ~= (SAPKA[v[i]] ~= nil) and not (n > 3 and H[i] == "i" and v[i] == "î") then ayni = false; break end
+        end
+        if ayni then return false end
+    end
+    return true
+end
 local function adaylar(w, K, Y, tam)
     local H, k = harfler(w)
-    if #H < 3 then return end
+    local az = (SAPKA[H[1]] or SAPKA[H[2]]) and 2 or 3 -- âb, rû, mû: iki harfli kelime yalnız şapkasıyla
+    if #H < az then return end
     local hat = genis or w:find("[%a\128-\255]'[%a\128-\255]") ~= nil
-    for _, c in ipairs(H) do hat = hat or SAPKA[c] ~= nil end
+    local sap = sapkali_mi(H)
+    hat = hat or sap
     local function bak(n) -- ilk n harf kök mü? tablo | false (gösterme) | nil
         local y = k:sub(1, n)
         local s = son(y)
-        if #s < 3 or (n < #k and #s < 4 and not hat and not KISA[s]) then return end
+        if n < 3 then
+            local r = {}
+            for _, x in ipairs(az == 2 and K[s] or {}) do
+                local v = V(x)
+                if #v == 2 and v[1] == H[1] and v[2] == H[2] then r[#r + 1] = x end
+            end
+            return #r > 0 and r or nil
+        end
+        if #s < 3 then return end
+        if n < #k and #s < 4 and not hat and not KISA[s] then return end
         local h = hat or (#k > 3 and n == #k and k:sub(-1) == k:sub(-2, -2))
         for _, x in ipairs(Y[s] or {}) do
             if uyar(H, n, V(x)) then
@@ -106,6 +138,7 @@ local function adaylar(w, K, Y, tam)
     if r ~= nil then return r, #k, H, k end
     if tam then return end
     local kat, gor = { #k }, { [#k] = true } -- kökler hep baştan: boyları yeter
+    local ilk, ilk_n
     for _ = 1, 4 do
         local yeni = {}
         for _, n in ipairs(kat) do
@@ -115,11 +148,18 @@ local function adaylar(w, K, Y, tam)
             end
         end
         table.sort(yeni, function(a, b) return a > b end)
+        local dip = ilk_n or 0 -- ilk bulunan şapkayı tutmazsa aynı turdaki kısa kök, sonraki turda daha uzun kök aranır (hadî > hadîs)
         for _, n in ipairs(yeni) do
             r = bak(n)
-            if r ~= nil then return r, n, H, k end
+            if r == false and not ilk then return r, n, H, k end
+            if r and n > dip and (not hat or tutar(r, H, n)) and (not ilk or sap or n >= ilk_n - 1 and (H[n + 1] == "i" or H[n + 1] == "ı")) then return r, n, H, k end -- yalnız kesmeliyse (va'dinden) bir harf geri: vâdî > va'd
+            if r and not ilk then ilk, ilk_n = r, n end
         end
         kat = yeni
+    end
+    if ilk then
+        if uzak(ilk, H, ilk_n) then return end
+        return ilk, ilk_n, H, k
     end
     for p = 3, #k - 3 do -- kastettiği, hükmeden, zikrolunur
         local kuyruk = k:sub(p + 1)
@@ -170,8 +210,16 @@ local function bul(w, D) -- madde numaraları, en uygunu başta
         end
     end
     if not kalbi then -- hal: önce hâl, sonra hall
-        for i, x in ipairs(r) do x[4] = i end
+        for i, x in ipairs(r) do
+            x[4], x[5], x[6] = i, sapkali, sapkali and x[2][#x[2]] ~= H[n]
+            if sapkali then
+                x[5] = #x[2] ~= n -- harfi harfine aynı olan önce
+                for j = 1, n do x[5] = x[5] or H[j] ~= x[2][j] end
+            end
+        end
         table.sort(r, function(a, b)
+            if a[5] ~= b[5] then return b[5] end
+            if a[6] ~= b[6] then return b[6] end
             local x, y = math.abs(#a[2] - n), math.abs(#b[2] - n)
             if x ~= y then return x < y end
             return a[4] < b[4]
@@ -207,7 +255,7 @@ local function ac()
     end
     function D.ara(w)
         local _, k = harfler(w)
-        if #k < 3 then return {} end
+        if #k < 2 then return {} end
         D.yukle(k)
         return bul(w, D)
     end
@@ -225,7 +273,9 @@ local function ac()
     end
     function D.madde(i)
         local r = db:exec("SELECT yaz, eski, anlam, aile FROM m WHERE id = " .. i .. ";")
-        if r then return { id = i, yaz = r[1][1], eski = r[2][1], anlam = r[3][1], aile = tonumber(r[4][1]) } end
+        if not r then return end
+        local ok, d = pcall(db.exec, db, "SELECT b, t FROM d WHERE m = " .. i .. " ORDER BY rowid;") -- eski sözlükte bu tablo yok
+        return { id = i, yaz = r[1][1], eski = r[2][1], anlam = r[3][1], aile = tonumber(r[4][1]), not_ = ok and d or nil }
     end
     function D.akraba(x)
         local t = {}
@@ -283,7 +333,8 @@ end
 local function yazi(D, L) -- L: maddeler -> pencere yazısı
     local t, aile, var = { PTF }, {}, {}
     for i, x in ipairs(L) do
-        t[#t + 1] = (i > 1 and "\n\n" or "") .. KA .. x.yaz .. KB .. "   " .. x.eski .. "\n" .. x.anlam
+        t[#t + 1] = (i > 1 and "\n\n" or "") .. KA .. x.yaz .. KB .. "   " .. x.eski .. "\n" .. x.anlam 
+        for j = 1, x.not_ and x.not_[1] and #x.not_[1] or 0 do t[#t] = t[#t] .. "\n" .. KA .. x.not_[1][j] .. KB .. "  " .. x.not_[2][j] end -- Divan şiirinde / Rubailerde
         if x.aile ~= 0 and not var[x.aile] then var[x.aile] = true; aile[#aile + 1] = x end
     end
     if #aile == 1 then -- farklı köklerden birkaç kelime varsa liste uzamasın
@@ -357,6 +408,13 @@ local function osmanlica(self, metin, elle)
         if #L == 0 and on then
             for _, i in ipairs(D.ara(S[1] .. S[2])) do koy(D.madde(i)) end
         end
+        if #L == 0 and #S == 2 and metin:find("%-") and not IZAFET[S[2]] then -- dil-sûz: sözlükte bitişik yazılı
+            local boy = #select(2, harfler(S[1]))
+            for _, i in ipairs(D.ara(S[1] .. S[2])) do
+                local x = D.madde(i)
+                if x and #select(2, harfler(x.yaz)) > boy + 1 then koy(x) end
+            end
+        end
         if #L == 0 and on then L[1] = { id = 0, yaz = on[1], eski = on[2], anlam = on[3], aile = 0 } end
         for _, w in ipairs(#L > 0 and not (on and L[1].id == 0) and #S == 2 and not L[1].yaz:find("[ %-]") and {} or S) do
             if not (#S > 1 and L[1] and #L == 1 and L[1].yaz:find("[ %-]") and #S == #kelimeler(L[1].yaz)) then
@@ -390,7 +448,8 @@ local function osmanlica(self, metin, elle)
                 if r[1] then koy(D.madde(r[1])) end
             end
         end
-        return { dict = "Osmanlıca sözlük", word = L[1].yaz, definition = yazi(D, L) }
+        local yabanci = L[1].id > 0 and L[1].eski == "" -- eski yazısı yok: Batı dillerinden gelen kelime (9-yabanci.txt)
+        return { dict = "Osmanlıca sözlük", rm_ad = yabanci and "Yabancı kelimeler" or nil, word = L[1].yaz, definition = yazi(D, L) }
     end)
     D.db:close()
     if not ok then error(r) end
