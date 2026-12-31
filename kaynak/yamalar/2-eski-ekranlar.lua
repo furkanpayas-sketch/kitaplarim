@@ -123,3 +123,24 @@ userpatch.registerPatchPluginFunc("vocabbuilder", function(V)
         return baslikla(function(tb) sade(tb, tb.close_callback) end, ac, self, ...)
     end
 end)
+
+-- İçindekiler: noktalı satırlar yerine Listelerim'deki gibi ince çizgiler
+local ReaderToc = require("apps/reader/modules/readertoc")
+local Menu = require("ui/widget/menu")
+local toc_ac, menu_kur = ReaderToc.onShowToc, Menu.init
+local toc_kuruluyor
+function ReaderToc:onShowToc(...)
+    toc_kuruluyor = true
+    local t = table.pack(pcall(toc_ac, self, ...))
+    toc_kuruluyor = false
+    if not t[1] then error(t[2], 0) end
+    return table.unpack(t, 2, t.n)
+end
+function Menu:init(...)
+    if toc_kuruluyor then
+        toc_kuruluyor = false
+        self.with_dots = false
+        self.line_color, self.linesize = require("ffi/blitbuffer").COLOR_GRAY, math.max(1, require("device").screen:scaleBySize(0.5))
+    end
+    return menu_kur(self, ...)
+end

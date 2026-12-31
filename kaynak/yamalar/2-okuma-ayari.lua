@@ -395,15 +395,14 @@ end
 -- açılır, ekrana çizilmeden yatay döndürülür. Kapanınca ana sayfa yine yataydır. ev_yon KOReader kapanınca unutulur.
 local Ekr = require("device").screen
 local ev_yon, oto_yon
-local function yatay_mi(m) return m == 1 or m == 3 end
 local function yatay_hazirla(yol)
     local m = Ekr:getRotationMode()
     ev_yon, yon_istek, oto_yon = nil, nil, nil
     if G:isTrue("lock_rotation") then return end
-    if not yatay_mi(m) then -- ana sayfa dikse kitap da dik açılır (önceden yatay okunmuş olsa bile)
+    if m == 0 then -- ana sayfa dikse kitap da dik açılır (önceden yatay ya da ters okunmuş olsa bile)
         if yol:lower():match("%.epub$") and DocSettings:hasSidecarFile(yol) then
             local ds = DocSettings:open(yol)
-            if yatay_mi(ds:readSetting("copt_rotation_mode")) then ds:saveSetting("copt_rotation_mode", 0); ds:flush() end
+            if (ds:readSetting("copt_rotation_mode") or 0) ~= 0 then ds:saveSetting("copt_rotation_mode", 0); ds:flush() end
         end
         return
     end
@@ -413,7 +412,7 @@ local function yatay_hazirla(yol)
     if not DocSettings:hasSidecarFile(yol) then return end
     local ds = DocSettings:open(yol)
     local d = ds:readSetting(DIZILI)
-    local yon = type(d) == "table" and d.yan and iz_tutar(d.iz) and m or 0 -- düzeni zaten yatay dizilmişse doğrudan yatay
+    local yon = m == 2 and 2 or type(d) == "table" and d.yan and iz_tutar(d.iz) and m or 0 -- düzeni zaten yatay dizilmişse doğrudan yatay; ters duruşun ölçüsü dikle aynıdır
     if ds:readSetting("copt_rotation_mode") ~= yon then ds:saveSetting("copt_rotation_mode", yon); ds:flush() end
 end
 local function yatay_dondur(ui, yol, sure, seamless)

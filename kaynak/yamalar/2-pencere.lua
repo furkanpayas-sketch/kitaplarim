@@ -570,6 +570,73 @@ local function dondur(ui, mod)
         if w.widget.rm_dondu then cagir("döndürme", function() w.widget:rm_dondu() end) end
     end
 end
+-- Ekran nasıl dönerse dönsün, açık kalan sayfalar yeni ölçüyle yeniden kurulur; yazı penceresinde yazılan kaybolmaz.
+do
+    local function duzelt(w, oran)
+        local W, H = Screen:getWidth(), Screen:getHeight()
+        if w.reinit and w._input_widget and w.getInputText then -- klavyeli pencere
+            if w.width then w.width = math.floor(w.width * oran) end
+            if w.text_width then w.text_width = math.floor(w.text_width * oran) end
+            w:reinit()
+            if w._added_widgets then -- "büyük küçük harf" gibi kutucuklar da yeni ene uysun
+                local function daralt(x)
+                    if type(x) ~= "table" then return end
+                    if x.dimen and x.dimen.w then x.dimen.w = math.floor(x.dimen.w * oran) end
+                    for _, y in ipairs(x) do daralt(y) end
+                end
+                for _, kap in ipairs(w._added_widgets) do
+                    local ic = kap[1]
+                    if ic and ic.initCheckButton then ic:initCheckButton(ic.checked) else daralt(ic) end
+                    kap.dimen.w = w.width
+                    if ic then kap.dimen.h = ic:getSize().h end
+                end
+                w:reinit()
+            end
+            return
+        end
+        if w._recreate_func then return end
+        local ui = package.loaded["apps/reader/readerui"]
+        ui = ui and ui.instance
+        local ic = ui and ui.toc and ui.toc.toc_menu
+        if ic and w[1] == ic then -- İçindekiler
+            ic.close_callback()
+            ui.toc:onShowToc()
+            return
+        end
+        if not (w.covers_fullscreen and w.dimen) or w.dimen.w == W and w.dimen.h == H then return end
+        if w.rm_dondu then w:rm_dondu()
+        elseif w.name == "rm_onizleme" then w:kapat() -- küçük sayfalar eski yöne göre çizilmişti
+        elseif w.onSetRotationMode and w.kapat then w:kapat()
+        elseif w.kur and w.bosalt and w.saat_yeri then -- 2-listeler.lua: Ekran
+            w.dimen.w, w.dimen.h = W, H
+            w:kur()
+            if w.kac and w.sayfa and w.sayfa > w.kac then w.sayfa = w.kac; w:kur() end
+            UIManager:setDirty(w, "ui")
+        end
+    end
+    local son, bekliyor
+    local yon_koy = Screen.setRotationMode
+    if yon_koy then
+        function Screen:setRotationMode(...)
+            if not bekliyor then
+                bekliyor, son = true, self:getWidth()
+                UIManager:nextTick(function()
+                    bekliyor = false
+                    local W = Screen:getWidth()
+                    if W == son then return end
+                    local l, kok = {}, {}
+                    for _, ad in ipairs{ "apps/filemanager/filemanager", "apps/reader/readerui" } do
+                        local m = package.loaded[ad]
+                        if m and m.instance then kok[m.instance] = true end
+                    end
+                    for _, x in ipairs(UIManager._window_stack) do if not kok[x.widget] then l[#l + 1] = x.widget end end
+                    for _, w in ipairs(l) do cagir("ekran döndü", function() duzelt(w, W / son) end) end
+                end)
+            end
+            return yon_koy(self, ...)
+        end
+    end
+end
 local function yon_penceresi(ui, menu)
     local en, p, l = P.en(), Pencere:new{ yer = "ust", ui = ui, name = "rm_yon" }, {}
     for i, x in ipairs(YON) do

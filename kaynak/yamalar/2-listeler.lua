@@ -137,7 +137,7 @@ local function yaz(l)
     end
     if not ok then
         logger.warn("listeler, yazılamadı:", hata)
-        bilgi("Liste kaydedilemedi:\n" .. tostring(hata))
+        bilgi("Liste kaydedilemedi. Kobo'nda boş yer olduğuna bakıp yeniden dene.")
         return false
     end
     pcall(ffiUtil.fsyncDirectory, l.yol)
@@ -270,14 +270,17 @@ function Ekran:ust(baslik, alt, tut) -- "‹ Başlık", altında bir satır bilg
 end
 function Ekran:alt(dugmeler)
     local W, y = self.dimen.w, self.dimen.h - px(ALT_Y)
-    self:cizgi(0, y, W, SIYAH, math.max(1, px(0.8)))
-    local en = math.floor(W / #dugmeler)
+    -- pencerelerdeki düğmeler gibi: yuvarlak köşeli; ikisi yan yanaysa sağdaki asıl iş, siyah
+    local n, ara, h = #dugmeler, px(9), px(46)
+    local en = math.floor((W - 2 * px(SOL) - ara * (n - 1)) / n)
+    local dy = y + math.floor((px(ALT_Y) - h) / 2)
     for i, d in ipairs(dugmeler) do
-        local w = self:yazi(d[1], 0, 0, BOY.dugme, en - px(10))
+        local x, dolu = px(SOL) + (i - 1) * (en + ara), d.dolu
+        local w = self:yazi(d[1], 0, 0, BOY.dugme, en - px(16), dolu and Blitbuffer.COLOR_WHITE or nil)
         local p, s = self.parca[#self.parca], w:getSize()
-        p.x, p.y = math.floor(en * (i - 0.5) - s.w / 2), y + math.floor((px(ALT_Y) - s.h) / 2)
-        if i > 1 then self.serit[#self.serit + 1] = { en * (i - 1), y + px(14), math.max(1, px(0.5)), px(ALT_Y) - px(28), CIZGI } end
-        self:yer(en * (i - 1), y, en, px(ALT_Y), d[2])
+        p.x, p.y = x + math.floor((en - s.w) / 2), dy + math.floor((h - s.h) / 2)
+        if dolu then self.dolgu[#self.dolgu + 1] = { x, dy, en, h, SIYAH, 12 } else self.cerceve[#self.cerceve + 1] = { x, dy, en, h, 12 } end
+        self:yer(math.floor(W * (i - 1) / n), y, math.floor(W / n), px(ALT_Y), d[2])
     end
 end
 function Ekran:sayfa_no(kac, dipte) -- dipte: altta düğme yok
@@ -377,7 +380,7 @@ function Ekran:bul(ges, ne)
 end
 local function guvenle(f)
     local ok, hata = pcall(f)
-    if not ok then logger.warn("listeler:", hata); bilgi("Listelerim'de bir hata oldu:\n" .. tostring(hata)) end
+    if not ok then logger.warn("listeler:", hata); bilgi("Listelerim açılamadı. Biraz sonra yeniden dene.") end
 end
 function Ekran:onDokun(_, ges)
     local f, r = self:bul(ges, "dokun")
@@ -899,7 +902,7 @@ function Kartlar:liste_menu(ad, ekran) -- karta ya da listenin başlığına bas
             if not y then return false end
             if y == ad then return true end
             local ok, hata = os.rename(yol_yap(ad), yol_yap(y))
-            if not ok then bilgi("Ad değiştirilemedi:\n" .. tostring(hata)); return false end
+            if not ok then logger.warn("listeler, ad:", hata); bilgi("Ad değiştirilemedi. Başka bir ad dene."); return false end
             if ekran then ekran.l = oku(y) or ekran.l; ekran:tazele() else self:tazele() end
             return true
         end)

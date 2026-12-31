@@ -64,7 +64,7 @@ local function pil_bilgisi(fm)
         local gecen = time.to_s(s.awake.time)
         if gecen >= 60 then t.satir[#t.satir + 1] = { "Şarjdan beri açık kaldığı süre", sure(gecen) } end
         local h, u = hiz(s.awake), hiz(s.sleeping)
-        t.satir[#t.satir + 1] = { "Okuyarak kalan süre", h and "yaklaşık " .. sure(n / h) or "biraz kullanınca belli olur" }
+        t.satir[#t.satir + 1] = { "Okuyarak kalan süre", h and "yaklaşık " .. sure(n / h) or "Henüz belli değil" }
         if u then t.satir[#t.satir + 1] = { "Uykuda bekleyerek", "yaklaşık " .. sure(n / u) } end
     end)
     if not ok then logger.warn("bilgi, pil:", hata) end

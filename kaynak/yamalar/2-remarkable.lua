@@ -69,7 +69,7 @@ local function klasor_adi(yol)
     return GORUNEN[ad] or ad
 end
 local function kitap_adi(s)
-    s = (s or ""):gsub("%.kepub%.epub$", ""):gsub("%.%w%w%w%w?$", "")
+    s = (s or ""):gsub("%.kepub%.epub$", ""):gsub("%.%w%w%w%w?$", ""):gsub("%.kepub$", "")
     return (s:gsub("%s*%- Kapak Tasarim$", ""):gsub("_", " "):gsub("%s+", " "))
 end
 
@@ -1126,6 +1126,7 @@ local function kapak_yamasi()
     end
 
     local function yazilari_sil(self)
+        if self._rm_resim then self._rm_resim:free(); self._rm_resim = nil end
         for i = 3, 2, -1 do
             if self[i] then self[i]:free(); self[i] = nil end
         end
@@ -1144,6 +1145,29 @@ local function kapak_yamasi()
         local ozel, no = sayi_adi(self.filepath)
         if ozel then return ozel, "Sayı " .. no .. "  ·  " .. durum end
         return kitap_adi(ad), durum
+    end
+
+    -- Kapağı olmayan kitap: beyaz kapağa yalnız kitabın düzgün adı ve yazarı yazılır; dosya adı, uzantı yazılmaz
+    local kapaksiz
+    local Sahte = userpatch.getUpValue(Oge.update, "FakeCover")
+    if Sahte and Sahte.init then
+        local sahte_init = Sahte.init
+        function Sahte:init(...)
+            local o = kapaksiz
+            if o and not self.file_deleted then
+                pcall(function()
+                    local b = o.filepath and BookInfoManager:getBookInfo(o.filepath, false)
+                    local yazar = b and not b.ignore_meta and b.authors or nil
+                    local ad = yazilar(o)
+                    if not yazar then -- "Yazar - Kitap" ya da "Kitap - Yazar": ikisi ayrı satırda dursun
+                        ad = ad:gsub("%s+%-%s+", "\n")
+                    end
+                    self.title, self.authors, self.filename = ad, yazar, nil
+                    self.title_add, self.authors_add, self.filename_add = nil, nil, nil
+                end)
+            end
+            return sahte_init(self, ...)
+        end
     end
 
     local init, update, paintTo = Oge.init, Oge.update, Oge.paintTo
@@ -1182,9 +1206,20 @@ local function kapak_yamasi()
             local xx, yy = sol + o.w + i * adim - w, alt - h
             local bbk = self.kapaklar and self.kapaklar[i]
             if bbk then
-                local r = ImageWidget:new{ image = bbk, image_disposable = false, width = w, height = h }
-                r:paintTo(bb, xx, yy); r:free()
-                pcall(koyulastir, bb, xx, yy, w, h)
+                -- yalnız görünen kenarlar küçültülüp çizilir; ortası öndeki kapağın altında kalıyor
+                local bw, bh, pay = bbk:getWidth(), bbk:getHeight(), px(8)
+                local function kenar(dx, dy, dw, dh)
+                    if dw < 1 or dh < 1 then return end
+                    local kx, ky = math.floor(dx * bw / w), math.floor(dy * bh / h)
+                    local kes = bbk:viewport(kx, ky, math.max(1, math.min(bw - kx, math.ceil(dw * bw / w))), math.max(1, math.min(bh - ky, math.ceil(dh * bh / h)))):copy()
+                    local r = ImageWidget:new{ image = kes, image_disposable = true, width = dw, height = dh }
+                    r:paintTo(bb, xx + dx, yy + dy); r:free()
+                    pcall(koyulastir, bb, xx + dx, yy + dy, dw, dh)
+                end
+                local th = math.min(h, math.ceil((boy - o.h) / self.arka) + pay)
+                local rw = math.min(w, adim + pay)
+                local lw = math.min(w - rw, math.max(0, sol - xx) > 0 and sol - xx + pay or 0)
+                kenar(0, 0, w, th); kenar(w - rw, th, rw, h - th); kenar(0, th, lw, h - th)
                 bb:lightenRect(xx, yy, w, h, 0.12 * i) -- arkadakiler biraz soluk
             else
                 bb:paintRect(xx, yy, w, h, i == 1 and (Blitbuffer.COLOR_GRAY_D or Blitbuffer.COLOR_GRAY) or (Blitbuffer.COLOR_GRAY_E or Blitbuffer.COLOR_WHITE))
@@ -1217,8 +1252,12 @@ local function kapak_yamasi()
         for i, ad in ipairs(t) do t[i] = yol:gsub("/+$", "") .. "/" .. ad end
         return t
     end
+    local function resmi_birak(self)
+        if self._rm_resim then self._rm_resim:free(); self._rm_resim = nil end
+    end
     local function arka_kapaklar(self, kap)
         kap.kapaklar = {}
+        resmi_birak(self)
         for i = 1, ARKA do
             local yol = self._rm_kitaplar[i + 1]
             if yol then
@@ -1314,7 +1353,10 @@ local function kapak_yamasi()
             end
             logger.warn("reMarkable yaması, klasör:", w)
         end
-        update(self)
+        kapaksiz = self
+        local iyi, hata = pcall(update, self)
+        kapaksiz = nil
+        if not iyi then error(hata, 0) end
         rafa_koy(self)
         self.show_progress_bar, self.has_description = false, false
         yazilari_sil(self)
@@ -1349,9 +1391,23 @@ local function kapak_yamasi()
         m._rm_iz = yer
         if not ilk then t(m.show_parent or m, px(UST_Y), px(60)) end
     end
+    -- Çizilen kapak saklanır: üstündeki pencere kapanınca küçültme, koyulaştırma yeniden yapılmaz, hazır resim konur.
+    -- Kapak ya da yazı değişince (update) saklanan atılır.
+    local birak = Oge.free
+    function Oge:free(...)
+        resmi_birak(self)
+        if birak then return birak(self, ...) end
+    end
     function Oge:paintTo(bb, x, y)
         izi_sil(self.menu)
         local ad = self.menu.name
+        local en, boy = self.width, self.height + px(YAZI_Y)
+        local hal = table.concat({ x, y, en, boy, bb:getType(), bb:getRotation(), bb:getInverse(), Screen.night_mode and 1 or 0 }, " ")
+        if self._rm_resim and self._rm_hal == hal then
+            bb:blitFrom(self._rm_resim, x, y, 0, 0, en, boy)
+            return
+        end
+        resmi_birak(self)
         self.menu.name = "collections" -- köşedeki koleksiyon yıldızı çizilmesin
         paintTo(self, bb, x, y)
         self.menu.name = ad
@@ -1380,6 +1436,13 @@ local function kapak_yamasi()
             self[2]:paintTo(bb, sol, ust)
             self[3]:paintTo(bb, sol, ust + self[2]:getSize().h)
             self.refresh_dimen = self.dimen:copy() -- kapak sonradan gelirse yazı da yenilensin
+            if x >= 0 and y >= 0 and x + en <= bb:getWidth() and y + boy <= bb:getHeight() then
+                pcall(function() -- bellek yetmezse saklanmaz, bir dahaki sefere yeniden çizilir
+                    local r = Blitbuffer.new(self.width, boy, bb:getType())
+                    r:blitFrom(bb, 0, 0, x, y, self.width, boy)
+                    self._rm_resim, self._rm_hal = r, hal
+                end)
+            end
         end)
         if not ok then
             logger.warn("reMarkable yaması, yazı:", hata)

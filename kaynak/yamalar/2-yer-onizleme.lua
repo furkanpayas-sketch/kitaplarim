@@ -155,7 +155,7 @@ local function sinif()
         self.dolgu[#self.dolgu + 1] = { kx - r, cy - r, 2 * r, 2 * r, SIYAH, 10 }
         self.cubuk_y = { cy - px(30), cy + px(34) }
         self:yer(0, self.cubuk_y[1], W, self.cubuk_y[2] - self.cubuk_y[1], function() end) -- yeri onDokun hesaplar
-        self:alt{ { "Vazgeç", function() self:kapat() end }, { "Buraya git", function() self:tamam() end } }
+        self:alt{ { "Vazgeç", function() self:kapat() end }, { "Buraya git", function() self:tamam() end, dolu = true } }
     end
     function Onizleme:oran(s) return self.n > 1 and (s - 1) / (self.n - 1) or 0 end
     function Onizleme:bolum(y)

@@ -9,6 +9,7 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
 local SIYAH, BEYAZ = Blitbuffer.COLOR_BLACK, Blitbuffer.COLOR_WHITE
 local function px(n) return Screen:scaleBySize(n) end
+local _ = require("gettext")
 local function P() return package.loaded["rm_pencere"] end -- 2-pencere.lua
 local function susle(ad, is, ...) -- süs bozulursa pencere KOReader'ın hâliyle yine çalışsın
     local ok, hata = pcall(is, ...)
@@ -62,6 +63,16 @@ if Yaz then
             self.rm_yeni = true -- düğmeleri 2-pencere.lua boyar
             local dar = math.min(Screen:getWidth(), Screen:getHeight())
             if not self.width or self.width > dar * 0.6 then self.width = P().en() end -- hepsi aynı en; düğmeler çerçeveye tam oturur
+            self.add_scroll_buttons = false -- yazı parmakla yukarı aşağı kayar, ok düğmeleri gerekmez
+            local ALINTI = self.title == _("Edit note")
+            for _i, sira in ipairs(type(self.buttons) == "table" and self.buttons or {}) do for _j, d in ipairs(sira) do
+                if d.text == _("Cancel") then d.text = "Vazgeç"
+                elseif d.text == "◁" then d.text = "Geriye" -- kitapta ara: bulunduğun yerden geriye, ileriye
+                elseif d.text == "▷" then d.text = "İleriye"
+                elseif ALINTI and d.text == _("Paste") then d.text = "Alıntıyı ekle" end -- kitapta seçilen cümleyi nota yazar
+            end end
+            if ALINTI then self.title = "Notun" end
+            if type(self.description) == "string" then self.description = self.description:gsub("^%s+", "") end
         end
         init(self, ...)
         if self.rm_yeni then susle("yazı yazma", function()
@@ -259,4 +270,18 @@ local yazi = require("gettext").translation
 if type(yazi) == "table" and yazi["Discard"] == "Yok say" then -- yalnız arayüz Türkçeyken
     for a, b in pairs({ ["disconnect"] = "Bağlantıyı kes", ["edit"] = "Düzenle", ["Bookmarks"] = "Yer imleri", ["Bookmarks (%1)"] = "Yer imleri (%1)",
         ["Skim document"] = "Sayfa çubuğu", ["Skim"] = "Sayfa çubuğu", ["Search results"] = "Arama sonuçları", ["Book status"] = "Kitap bilgisi", ["File browser"] = "Kitaplarım", ["Open next file"] = "Sonraki kitabı aç", ["Delete file"] = "Kitabı sil" }) do yazi[a] = b end
+end
+
+-- 8) Notun üstündeki tarih: "2026-12-31 13:34:43 • Sayfa 1303" yerine "31 Aralık 2026, 13:34  ·  Sayfa 1303" ---------------------------
+local Isaret = sinif("apps/reader/modules/readerbookmark")
+if Isaret and Isaret._getDialogHeader then
+    local AY = { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" }
+    local bas = Isaret._getDialogHeader
+    function Isaret:_getDialogHeader(...)
+        local t = bas(self, ...)
+        if type(t) ~= "string" then return t end
+        return (t:gsub("(%d%d%d%d)%-(%d%d)%-(%d%d) (%d%d:%d%d):%d%d", function(y, a, g, s_)
+            return tonumber(g) .. " " .. (AY[tonumber(a)] or a) .. " " .. y .. ", " .. s_
+        end):gsub(" • ", "  ·  "))
+    end
 end
