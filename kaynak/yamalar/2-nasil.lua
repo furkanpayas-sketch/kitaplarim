@@ -2,13 +2,16 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 9
+local SURUM = 10
 local YENI = {
     yazi = {
-        { "rm.internet", "Wi-Fi'yi açınca ekran artık donmuyor. Sen okumaya devam et, Kobo arkada bağlanır." },
-        { "rm.sozluk", "Osmanlıca sözlüğün yeni kelimeleri artık kablosuz da gelebilir." },
+        { "rm.yazi", "Klavye artık Türkçe. İngilizce için dünya tuşuna dokun. Harfe basılı tutunca â, î, û çıkar." },
+        { "rm.dokun", "Yazıya basılı tut ve parmağını kaydır, imleç seninle gelir. Parmağını kaldırınca Seç ve Yapıştır açılır." },
+        { "rm.not", "Not yazarken cümle başı kendiliğinden büyük harf olur. Yanlış sildiğini Geri al ile getirebilirsin." },
+        { "rm.sozluk", "Osmanlıca sözlüğe bin yeni kelime eklendi." },
+        { "rm.internet", "Wi-Fi'yi açınca ekran artık donmuyor." },
     },
-    kart = {},
+    kart = { "klavye", "sec" },
 }
 local KART = {
     ac = { "Kitabı aç", "Bir kapağa dokun, kitap açılır. Basılı tutarsan kitabın seçenekleri çıkar." },
@@ -30,6 +33,8 @@ local KART = {
     kapat = { "Pencereyi kapat", "Üstündeki kısa çizgiye ya da pencerenin dışına dokun." },
     gonder = { "Telefondan ya da bilgisayardan", "Ana sayfada üstteki Wi-Fi işaretine, sonra Kitap al'a dokun. İki cihaz da aynı Wi-Fi'de olsun." },
     notal = { "Notlarını telefona al", "Kitap al'ın telefonda açtığı sayfada Notlarım'a dokun. Kopyala, sonra telefonundaki notlara yapıştır." },
+    klavye = { "İmleci parmağınla taşı", "Yazıya basılı tut, parmağını kaydır. Büyüteç nerede olduğunu gösterir." },
+    sec = { "Yazıyı seç", "Bir kelimeye iki kez dokun. Uçlarından çekerek seçimi uzat, sonra Kes ya da Kopyala'ya dokun." },
     mail = { "Mail at", "Notunu ya da listeni aç, Mail at'a dokun ve kime gideceğini seç. İlk seferde Kobo için açtığın Gmail'i bir kez yazarsın." },
     yenilik = { "Sistemi güncelle", "Ana sayfada üstteki Wi-Fi işaretine, sonra Sistemi güncelle'ye dokun. Kobo'n Wi-Fi'ye bağlanıp gerisini kendisi yapar." },
     kablo = { "Kabloyla", "Kobo'yu bilgisayara bağla, Bağlan'a dokun ve kitabı Kobo'ya kopyala. Kabloyu çekmeden önce bilgisayardan çıkar." },
@@ -39,7 +44,7 @@ local KONU = {
     { "Ana sayfa", "rm.ev", { "ac", "konu", "ara", "ust" } },
     { "Kitap okurken", "rm.dokun", { "cevir", "menu", "ev", "kivrik" } },
     { "Sözlük ve kişi kartları", "rm.sozluk", { "kelime", "kisi" } },
-    { "Altını çizme ve notlar", "rm.not", { "ciz", "not", "mail", "notal" } },
+    { "Altını çizme ve notlar", "rm.not", { "ciz", "not", "klavye", "sec", "mail", "notal" } },
     { "Yazı, ışık ve pencereler", "rm.yazi", { "yazi", "isik", "kapat" } },
     { "Çizgi roman", "rm.kare", { "buyut", "kare" } },
     { "Kitap ekleme ve güncelleme", "rm.baglan", { "gonder", "kablo", "yenilik" } },
