@@ -2,13 +2,13 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 14
+local SURUM = 15
 local YENI = {
     yazi = {
-        { "rm.secili", "Kitap seçerken kapağın köşesinde tik görünür. Kaç kitap seçtiğin üstte yazar." },
-        { "rm.raf", "Seçtiğin kitabın kapağı artık kaybolmaz, yerinde kalır." },
-        { "rm.ev", "Kitaptayken Kitaplarım'a dokununca bazen ana sayfa açılmıyordu, düzeldi." },
-        { "rm.wifi-4", "Kitap okurken ortaya dokun, Wi-Fi işareti üstte pilin yanında görünür." },
+        { "rm.yildiz", "Sistemin artık bir adı var: Kobo Duo." },
+        { "rm.ev", "Ana sayfan yerinde, adı yine Kitaplarım." },
+        { "rm.liste", "Kobo'nun kendi menüsündeki düğmede de artık Kobo Duo yazar." },
+        { "rm.cihaz", "Hangi sürümü kullandığını Cihaz ayarlarındaki Kobo Duo hakkında satırında görürsün." },
     },
     kart = {},
 }
@@ -188,7 +188,7 @@ local function dene(kalan)
     bakildi = true
     local once = G_reader_settings:readSetting("rm_nasil")
     local ok, hata = pcall(function()
-        if not once and #require("readhistory").hist == 0 then ac("Hoş geldin", TUR)
+        if not once and #require("readhistory").hist == 0 then ac("Kobo Duo'ya hoş geldin", TUR)
         else ac("Neler yeni", { YENI.yazi, unpack(YENI.kart) }) end
     end)
     if not ok then logger.warn("nasıl kullanılır:", hata) end

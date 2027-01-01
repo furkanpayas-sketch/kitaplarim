@@ -873,7 +873,7 @@ local KONULAR = {
     { "İnternet", "rm.internet", { { "network" } } },
     { "Pil ve uyku", "rm.uyut", { { "battery_statistics", "Pil kullanımı" }, { "autosuspend", "Kendiliğinden uyuma" }, { "autoshutdown", "Kendiliğinden kapanma" }, { "ignore_sleepcover", "Kapak kapanınca uyuma" },
         { "sleep", "Şimdi uyut" }, { "restart_koreader", "Yeniden başlat" }, { "poweroff", "Kapat" } } },
-    { "Cihaz", "rm.cihaz", { { "time", "Saat ve tarih" }, { "language", "Dil" }, { "mass_storage_settings", "Bilgisayara bağlanma" }, { "ota_update", "Güncelleme" }, { "version", "Sürüm" } } },
+    { "Cihaz", "rm.cihaz", { { "time", "Saat ve tarih" }, { "language", "Dil" }, { "mass_storage_settings", "Bilgisayara bağlanma" }, { "ota_update", "Güncelleme" }, { "about" } } },
 }
 function P.sade_menu(sekme_listesi, sekmeler)
     local yer = {}

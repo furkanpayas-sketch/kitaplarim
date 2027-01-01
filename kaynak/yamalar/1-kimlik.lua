@@ -1,7 +1,7 @@
 -- Altyapının adı ekranda görünmez, kendi güncellemesi yapılamaz (bizim eklediklerimizi bozar). Altyapı yalnız bizim kurulum paketimizle yenilenir.
 -- "Hakkında"daki tek satır ve lisans kalır: başkasına verilen kopyada açık kaynak lisansının (AGPL v3) şartı.
--- MENU: Kobo'nun kendi menüsünde bizi açan düğmenin adı. SOZ: cümle içinde altyapının adı yerine geçen söz.
-local MENU, SOZ = "Kitaplarım", "Sistem"
+-- MENU: sistemin adı; Kobo'nun kendi menüsünde bizi açan düğmede de yazar (2-menu-adi.lua'daki SISTEM ile aynı olsun). SOZ: cümle içinde altyapının adı yerine geçen söz.
+local MENU, SOZ = "Kobo Duo", "Sistem"
 local ANA = require("datastorage"):getDataDir()
 local NM = os.getenv("RM_NM") or "/mnt/onboard/.adds/nm"
 
