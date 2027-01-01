@@ -34,11 +34,13 @@ local function basildi(yer)
 end
 
 local function ana_sayfa(okur, yer)
+    okur = ReaderUI.instance or okur -- pencere açıkken kitap yenilenmiş olabilir
     if okur._ana_sayfaya then return end
     okur._ana_sayfaya = true
     local ok, hata = pcall(basildi, yer)
     if not ok then logger.warn("ana sayfa, dokunma işareti:", hata) end
     UIManager:nextTick(function()
+        okur._ana_sayfaya = nil -- bir terslik olursa yeniden dokunulabilsin
         if ReaderUI.instance ~= okur then return end
         local ev = G_reader_settings:readSetting("home_dir") or "/mnt/onboard/Kitaplar"
         local FileManager = require("apps/filemanager/filemanager")

@@ -39,6 +39,20 @@ for _, ad in ipairs({ "sendEvent", "broadcastEvent" }) do
         return true
     end
 end
+-- Kitap kapanırken bir iş hata verirse kapanış yarıda kalmasın: yoksa kitaptan hiçbir yolla çıkılamaz
+local ReaderUI = require("apps/reader/readerui")
+local onClose = ReaderUI.onClose
+function ReaderUI:onClose(...)
+    for i = 1, 2 do
+        local t = dene(onClose, self, ...)
+        if t[1] then return table.unpack(t, 2, t.n) end
+        logger.warn("yakalandı, kitap kapanırken:", (tostring(t[2]):gsub("stack traceback:", "iz:")))
+    end
+    if self.document then pcall(self.closeDocument, self); self.document = nil end
+    pcall(UIManager.close, UIManager, self.dialog, "full")
+    if ReaderUI.instance == self then ReaderUI.instance = nil end
+end
+
 local _checkTasks = UIManager._checkTasks
 function UIManager:_checkTasks(...) -- hatalı iş kuyruktan zaten çıkmıştır; kalanlarla sürer
     while true do

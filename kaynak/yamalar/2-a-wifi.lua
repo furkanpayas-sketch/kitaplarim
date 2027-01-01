@@ -1,5 +1,5 @@
 -- Pilin solundaki Wi-Fi işareti: kaç çizgisi doluysa sinyal o kadar güçlü, kapalıyken üstü çizili. Dokununca İnternet penceresi açılır.
--- Ana sayfa, koleksiyonlar ve Listelerim aynı yerde gösterir. Wi-Fi'yi kendisi açmaz. Kapatmak için bu dosyayı silin.
+-- Ana sayfa, koleksiyonlar, Listelerim ve kitabın üst çubuğu aynı yerde gösterir. Wi-Fi'yi kendisi açmaz. Kapatmak için bu dosyayı silin.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local IconWidget = require("ui/widget/iconwidget")
@@ -50,9 +50,13 @@ end
 local function dis(d) return d >= -60 and 4 or d >= -68 and 3 or d >= -76 and 2 or 1 end
 local cizilen, bolge, bakilan -- son çizilen işaret, yeri, bağlanmayı kaç kez bekledik
 local durum
-local function tazele() -- işaret değiştiyse yalnız onun yeri yenilenir; kitap açıkken dokunulmaz
+local function tazele() -- işaret değiştiyse yalnız onun yeri yenilenir; kitap sayfasına dokunulmaz, üst çubuk açıksa yenilenir
     local rui = package.loaded["apps/reader/readerui"]
-    if not bolge or rui and rui.instance then return end
+    if not bolge then return end
+    if rui and rui.instance then
+        local w = UIManager.getTopmostVisibleWidget and UIManager:getTopmostVisibleWidget()
+        if not w or w.name ~= "okuma_cubugu" and w.name ~= "okuma_ust" then return end
+    end
     if durum() ~= cizilen then UIManager:setDirty("all", "ui", bolge) end
 end
 local function bak() -- "bağlanıyor" diye tek çizgi çizildi: bağlanınca bir dakika beklemeden düzelsin
@@ -111,4 +115,4 @@ local function ac(ui)
         if not ok then logger.warn("wifi işareti:", hata) end
     end)
 end
-package.loaded["rm_wifi"] = { ciz = ciz, yer = yer, ac = ac, dis = dis, durum = durum }
+package.loaded["rm_wifi"] = { ciz = ciz, yer = yer, ac = ac, var = var, dis = dis, durum = durum }

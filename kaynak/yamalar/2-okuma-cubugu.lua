@@ -526,6 +526,7 @@ end
 function Simge:paintTo(bb, x, y)
     local d, b = self.dimen, px(self.boy)
     d.x, d.y = x, y
+    if self.wifi then return self.wifi.ciz(bb, x + d.w, y + math.floor((d.h - self.pil_boy) / 2), self.pil_boy) end -- 2-a-wifi.lua
     if self.ada then return d.w > 0 and package.loaded["rm_ada"](bb, x, y - px(4), d.w) end
     local pil = self.pil and package.loaded["rm_pil"] -- 2-a-pil.lua
     if not self.w and pil then self.w = pil(self.punto) end
@@ -737,6 +738,12 @@ ust_satirlar = function(ui, P, k, acik_olan)
     local saat, pil = (iyi and d or ""):match("^(%d+:%d+)%s*(.*)$")
     local ada = package.loaded["rm_ada"] and px(70) or 0
     local yarim = math.floor((en - ada) / 2)
+    local wifi, rp, pw, ph = package.loaded["rm_wifi"], package.loaded["rm_pil"], 0, 0 -- pilin solunda Wi-Fi işareti; dokununca İnternet
+    if wifi and wifi.var and wifi.var() and package.loaded["rm_kablosuz"] and rp and pil ~= "" then
+        local o = rp(17); local b = o:getSize(); pw, ph = b.w, b.h; o:free()
+    else wifi = nil end
+    local sag_en = en - yarim - ada
+    local wen = wifi and math.min(px(56), sag_en - pw) or 0
     local simgeler = {}
     local gen, daha = px(50), nil
     local function s(icon, yazi, is, acik, secili) -- acik: pencere kapanmadan
@@ -777,7 +784,9 @@ ust_satirlar = function(ui, P, k, acik_olan)
         saat and HorizontalGroup:new{ align = "center",
             Simge:new{ text = saat, renk = package.loaded["rm_ton"], punto = 17, kalin = true, width = yarim, h = 24, yasla = "sol", callback = bos_is },
             Simge:new{ ada = true, width = ada, h = 24, callback = k(function() P.ust(ui) end) },
-            Simge:new{ text = pil, renk = package.loaded["rm_ton"], pil = pil ~= "", punto = 17, kalin = true, width = en - yarim - ada, h = 24, yasla = "sag", callback = function() pil_kutusu(ui, P, px(34), k) end } } or P.bosluk(1),
+            wifi and Simge:new{ width = sag_en - wen - pw, h = 24, callback = bos_is } or P.bosluk(0),
+            wifi and Simge:new{ wifi = wifi, isaretsiz = true, pil_boy = ph, width = wen, h = 24, callback = k(function() wifi.ac(ui) end) } or P.bosluk(0),
+            Simge:new{ text = pil, renk = package.loaded["rm_ton"], pil = pil ~= "", punto = 17, kalin = true, width = wifi and pw or sag_en, h = 24, yasla = "sag", callback = function() pil_kutusu(ui, P, px(34), k) end } } or P.bosluk(1),
         P.bosluk(12), sira }
 end
 
@@ -881,6 +890,17 @@ cubugu_ac = function(ui)
     return eski_cubuk(ui)
 end
 package.loaded["rm_okuma_cubugu_ac"] = cubugu_ac -- 2-pencere.lua: KOReader'ın alt çubuğu yerine
+
+local onClose = ReaderUI.onClose
+function ReaderUI:onClose(...) -- kitap kapanırken ya da yenilenirken açık kalan çubuk altta kalmasın
+    for _, ad in ipairs({ "okuma_cubugu", "okuma_ust" }) do
+        for i = #UIManager._window_stack, 1, -1 do
+            local x = UIManager._window_stack[i]
+            if x and x.widget.name == ad then pcall(UIManager.close, UIManager, x.widget) end
+        end
+    end
+    return onClose(self, ...)
+end
 
 local init = ReaderUI.init
 function ReaderUI:init(...)

@@ -242,6 +242,23 @@ function ReaderUI:onClose(...)
     return r
 end
 
+-- Sayfa önbelleği "cache" klasöründeki her dosyayı kendininki sanıyordu: bizim geçici dosyamız aradan silinince kitap kapanırken
+-- hata veriyor, kitap kapanmıyor, "Kitaplarım" çalışmıyordu; yer açarken notlarımızın listesini de silebilirdi. Yalnız kendi dosyalarına baksın.
+pcall(function()
+    local D = require("document/doccache")
+    local hepsi, yaz = D._getDiskCache, D.serialize
+    function D:_getDiskCache(...)
+        local t = hepsi(self, ...)
+        for ad in pairs(t) do if #ad ~= 32 or ad:find("%X") then t[ad] = nil end end
+        return t
+    end
+    function D:serialize(...)
+        if not self.disk_cache then return end
+        local ok, hata = pcall(function(...) self:refreshSnapshot(); yaz(self, ...) end, ...)
+        if not ok then logger.warn("sayfa önbelleği:", hata) end -- önbellek yazılamasa da kitap kapansın
+    end
+end)
+
 -- Donma gözcüsü: ekranı 3 saniyeden çok bekleten iş crash.log'a yazılır (ne, kaç saniye, hangi pencere, boş bellek)
 pcall(function()
     local time = require("ui/time")
