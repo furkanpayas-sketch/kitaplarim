@@ -1,4 +1,4 @@
-# Kitaplarım
+# Duo
 
 Kobo e-kitap okuyucular için sade, büyük yazılı ve tamamen Türkçe bir okuma ekranı.
 
@@ -36,11 +36,11 @@ Kobo Clara HD ve Kobo Forma için hazırlandı. Başka modellerde denenmedi.
 |---|---|
 | `kaynak/yamalar` | Ekranların ve özelliklerin kaynak kodu |
 | `kaynak/simgeler` | Simgeler ve çizimler |
-| `surum.txt`, `yenilik-73.bin` | Kurulu Kobo'ların aldığı imzalı güncelleme (sürüm 73) |
+| `surum.txt`, `yenilik-74.bin` | Kurulu Kobo'ların aldığı imzalı güncelleme (sürüm 74) |
 | `LICENSE` | Lisans metni |
 
 ## Lisans ve teşekkür
 
 Bu sistem [KOReader](https://koreader.rocks) üzerine kurulmuştur. KOReader ekibine teşekkürler.
 
-Kaynak dosyalarının sürümü: 73. Affero GPL v3 lisansıyla, garantisiz dağıtılır. Kurmadan önce kitaplarını ve notlarını yedekle. Rakuten Kobo ve KOReader ile resmî bir bağı yoktur.
+Kaynak dosyalarının sürümü: 74. Affero GPL v3 lisansıyla, garantisiz dağıtılır. Kurmadan önce kitaplarını ve notlarını yedekle. Rakuten Kobo ve KOReader ile resmî bir bağı yoktur.
