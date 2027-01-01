@@ -2,16 +2,14 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 11
+local SURUM = 12
 local YENI = {
     yazi = {
-        { "rm.ev", "Ana sayfa hızlandı. Pencereyi kapatınca kapaklar daha çabuk gelir." },
-        { "rm.sozluk", "Osmanlıca sözlük büyüdü, şimdi 14 binden çok kelime var." },
-        { "rm.liste", "İçindekiler sayfası sadeleşti, bölümler daha rahat okunur." },
-        { "rm.not", "Not yazarken Alıntıyı ekle'ye dokun, altını çizdiğin cümle notuna gelir." },
-        { "rm.yon-sag", "Kobo'yu yan çevirince açık pencere de döner, yazdığın not kaybolmaz." },
+        { "rm.dokun", "Altını çizdiğin yere dokun, sonra renk kutucuğuna dokun. Renkler ve tonlar açılır." },
+        { "rm.yon-sag", "Kobo'yu yan çevirince altını çizdiğin yer doğru satırda kalır." },
+        { "rm.yazi", "Yazıyı büyütüp küçültünce de çizgi kendi cümlesinin altında durur." },
     },
-    kart = { "kelime", "ciz" },
+    kart = { "ciz" },
 }
 local KART = {
     ac = { "Kitabı aç", "Bir kapağa dokun, kitap açılır. Basılı tutarsan kitabın seçenekleri çıkar." },

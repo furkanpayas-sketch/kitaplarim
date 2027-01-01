@@ -6,13 +6,14 @@ local Device = require("device")
 local Event = require("ui/event")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local ReaderHighlight = require("apps/reader/modules/readerhighlight")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
-local Widget = require("ui/widget/widget")
 local logger = require("logger")
 local util = require("util")
 local Screen = Device.screen
@@ -47,10 +48,16 @@ local function degisti(h, a, is) -- KOReader'ın editHighlightStyle / editHighli
     h.ui:handleEvent(Event:new("AnnotationsModified", { a }))
 end
 
--- Rengin örneği: Clara'da gri tonuyla, renkli ekranda kendi rengiyle
-local Ornek = Widget:extend{}
-function Ornek:getSize() return Geom:new{ w = self.width, h = self.height } end
+-- Rengin örneği: Clara'da gri tonuyla, renkli ekranda kendi rengiyle. Kutucuğa dokunmak yanındaki satıra dokunmakla birdir
+local Ornek = InputContainer:extend{}
+function Ornek:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+    self.ges_events = { Bas = { GestureRange:new{ ges = "tap", range = self.dimen } } }
+end
+function Ornek:getSize() return self.dimen end
+function Ornek:onBas() return self.satir:onBas() end
 function Ornek:paintTo(bb, x, y)
+    self.dimen.x, self.dimen.y = x, y
     local P = package.loaded["rm_pencere"]
     local w, h, r, c = P.px(34), P.px(24), P.px(7), math.max(1, P.px(1))
     x, y = x + (self.sagda and self.width - w or 0), y + math.floor((self.height - h) / 2)
@@ -69,7 +76,7 @@ local function liste_ac(h, index, baslik, t, yer) -- t: { { ad, sag, işi, isare
             local x = t[i]
             local orn = x[5] and P.px(48) or 0
             local w = P.satir{ text = x[1], sag = x[2], width = gen - orn, height = P.px(BOY), son = son, isaretli = true, secili = x[4], callback = function() p:kapat(); x[3]() end }
-            return x[5] and HorizontalGroup:new{ align = "center", Ornek:new{ width = orn, height = P.px(BOY), renk = x[5] }, w } or w
+            return x[5] and HorizontalGroup:new{ align = "center", Ornek:new{ width = orn, height = P.px(BOY), renk = x[5], satir = w }, w } or w
         end } })
     p:ac()
 end
@@ -185,9 +192,9 @@ ac = function(h, index)
         if a.drawer ~= "invert" and #(h.highlight_colors or {}) > 0 then
             local orn = P.px(44)
             l[#l + 1] = P.bosluk(4)
-            l[#l + 1] = HorizontalGroup:new{ align = "center",
-                P.satir{ text = "Renk", sag = a.color and h:getHighlightColorString(a.color), width = en - orn, height = P.px(44), son = true, callback = function() p:kapat(); renkler(h, index, p.yer) end },
-                Ornek:new{ width = orn, height = P.px(44), renk = h:getHighlightColor(a.color), sagda = true } }
+            local satir = P.satir{ text = "Renk", sag = a.color and h:getHighlightColorString(a.color), width = en - orn, height = P.px(44), son = true, callback = function() p:kapat(); renkler(h, index, p.yer) end }
+            l[#l + 1] = HorizontalGroup:new{ align = "center", satir,
+                Ornek:new{ width = orn, height = P.px(44), renk = h:getHighlightColor(a.color), sagda = true, satir = satir } }
             l[#l + 1] = P.bosluk(4)
         else
             l[#l + 1] = P.bosluk(10)
@@ -227,6 +234,18 @@ ac = function(h, index)
     end
     kur()
     p:ac()
+end
+
+-- Ekran dönünce ya da yazı değişince sayfa yeniden dizilir; KOReader çizgilerin eski yerini unutmuyor, çizgi başka satırda görünüyordu
+local ReaderRolling = require("apps/reader/modules/readerrolling")
+local dizildi = ReaderRolling.handlePartialRerendering
+if dizildi then
+    function ReaderRolling:handlePartialRerendering()
+        local once = self.nb_partial_rerenderings
+        local r = dizildi(self)
+        if self.nb_partial_rerenderings ~= once and self.view and self.view.highlight then self.view.highlight.page_boxes = {} end
+        return r
+    end
 end
 
 local asil, notlu = ReaderHighlight.showHighlightDialog, ReaderHighlight.showHighlightNoteOrDialog

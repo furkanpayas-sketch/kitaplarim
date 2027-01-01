@@ -1,7 +1,7 @@
 -- İnternet > "Sistemi güncelle": sistemimizin yeni hâlini internetten getirir. Yalnız görünüm, özellik ve Osmanlıca sözlük dosyaları gelir;
 -- kitaplara, notlara, koleksiyonlara, ayarlara dokunmaz. İmzası tutmayan, eksik ya da eski yenilik kurulmaz (1-emniyet.lua geri döndürür).
 -- YAYIN: yükleyici/internet/yayin.py; YAPI'yı o artırır. ADRES boşken satır görünmez. Kapatmak için bu dosyayı silin.
-local YAPI = 70
+local YAPI = 71
 local ADRES = os.getenv("RM_YENILIK") or "https://kitaplarim-yenilik.pages.dev/"
 local YEDEK = os.getenv("RM_YENILIK2") or "https://raw.githubusercontent.com/furkanpayas-sketch/kitaplarim/main/" -- ikinci adres: ilki cevap vermezse kendiliğinden buna geçilir
 local ANAHTAR = "b7caf8144e1579dd1b955a36acb1cb186d8819deb7a6c0dd663ea21703d7c6af"
