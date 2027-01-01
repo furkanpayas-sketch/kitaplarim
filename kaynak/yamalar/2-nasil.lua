@@ -2,15 +2,15 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 13
+local SURUM = 14
 local YENI = {
     yazi = {
+        { "rm.secili", "Kitap seçerken kapağın köşesinde tik görünür. Kaç kitap seçtiğin üstte yazar." },
+        { "rm.raf", "Seçtiğin kitabın kapağı artık kaybolmaz, yerinde kalır." },
         { "rm.ev", "Kitaptayken Kitaplarım'a dokununca bazen ana sayfa açılmıyordu, düzeldi." },
         { "rm.wifi-4", "Kitap okurken ortaya dokun, Wi-Fi işareti üstte pilin yanında görünür." },
-        { "rm.internet", "Wi-Fi işaretine dokun, kitaptan çıkmadan interneti açıp kapat." },
-        { "rm.dokun", "Altını çizdiğin yere dokun, sonra renk kutucuğuna dokun. Renkler ve tonlar açılır." },
     },
-    kart = { "ciz" },
+    kart = {},
 }
 local KART = {
     ac = { "Kitabı aç", "Bir kapağa dokun, kitap açılır. Basılı tutarsan kitabın seçenekleri çıkar." },

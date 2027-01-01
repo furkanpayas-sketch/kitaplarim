@@ -362,6 +362,16 @@ function Ust:alt_klasor() -- konunun içindeki seri klasörü mü
     if yol == KOK then return false end
     return yol:sub(1, #KOK + 1) ~= KOK .. "/" or yol:sub(#KOK + 2):find("/", 1, true) ~= nil
 end
+local function secim_kumesi(m) -- seçim kipindeyse seçilen kitaplar (ana sayfa, koleksiyon, arama sonucu), değilse nil
+    if not m then return end
+    if m.name == "filemanager" then return m.ui and m.ui.selected_files end
+    return type(m._manager) == "table" and m._manager.selected_files or nil
+end
+local function secim_yazisi(t)
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return n == 0 and "Kitap seç" or n .. " seçili"
+end
 function Ust:paintTo(bb, x, y)
     local d, k = self.dimen, px(UST_KENAR)
     d.x, d.y = x, y
@@ -400,7 +410,7 @@ function Ust:paintTo(bb, x, y)
     self.geri = alt
     local sag = x + d.w - k - px(30)
     local secim = self.fm.selected_files
-    local w = yaz(self.baslik, 28, Blitbuffer.COLOR_BLACK, sag - sol - px((secim or yan_mi()) and 110 or 44) - (alt and px(30) or 0), true)
+    local w = yaz(self.baslik, 28, Blitbuffer.COLOR_BLACK, sag - sol - px(secim and 200 or yan_mi() and 110 or 44) - (alt and px(30) or 0), true)
     local orta = by + math.floor(w:getSize().h / 2)
     if alt then
         simge("rm.geri", sol - px(4), orta - px(14), px(28))
@@ -422,7 +432,11 @@ function Ust:paintTo(bb, x, y)
         local n = yaz(no, 16, KOYU)
         n:paintTo(bb, sag - px(16) - n:getSize().w, orta - math.floor(n:getSize().h / 2)); n:free()
     end
-    if secim then simge("check", sag - px(44), orta - px(15), px(30)) end
+    if secim then
+        simge("check", sag - px(44), orta - px(15), px(30))
+        local n = yaz(secim_yazisi(secim), 16, KOYU, px(140))
+        n:paintTo(bb, sag - px(54) - n:getSize().w, orta - math.floor(n:getSize().h / 2)); n:free()
+    end
 end
 function Ust:isaret(p, secim) -- dokunulan yer: sağdaki simge ya da başlık
     if p.y <= px(UST_SINIR) then return function() end end
@@ -484,7 +498,10 @@ function ListeUst:setTitle(t)
     self.baslik, self.adet = ad or t or "", n
 end
 function ListeUst:setSubTitle(t) self.alt_yazi = t ~= "" and t or nil end
-function ListeUst:setLeftIcon(ad) self.sag_simge = ad == "check" and "check" or nil; UIManager:setDirty(self.menu, "ui", self.dimen) end
+function ListeUst:setLeftIcon(ad) -- seçim kipi: tik ve kapakların köşesindeki daireler çıkar ya da kaybolur
+    self.sag_simge = ad == "check" and "check" or nil
+    UIManager:setDirty(self.menu, "ui", self.menu.dimen or self.dimen)
+end
 function ListeUst:paintTo(bb, x, y)
     local d, k = self.dimen, px(UST_KENAR)
     d.x, d.y = x, y
@@ -507,7 +524,8 @@ function ListeUst:paintTo(bb, x, y)
         if pil then local b = pil(16); b:paintTo(bb, x + d.w - k - b:getSize().w, y + px(7)); b:free() end
     end
     local by, sag = y + px(44), x + d.w - k - px(30)
-    local n = self.alt_yazi or self.adet and self.adet .. " kitap"
+    local secim = secim_kumesi(self.menu)
+    local n = secim and secim_yazisi(secim) or self.alt_yazi or self.adet and self.adet .. " kitap"
     if yan_mi() and (self.menu.page_num or 0) > 1 then n = (n and n .. "   ·   " or "") .. self.menu.page .. " / " .. self.menu.page_num end
     local nw = n and yaz(n, 16, KOYU, math.floor(d.w * 0.4))
     local yer = nw and nw:getSize().w + px(16) or 0
@@ -1354,7 +1372,10 @@ local function kapak_yamasi()
             logger.warn("reMarkable yaması, klasör:", w)
         end
         kapaksiz = self
+        local secik = secim_kumesi(self.menu) and self.entry.dim
+        if secik then self.entry.dim = nil end -- KOReader seçilen kitabın kapağını kaldırıp yerine yazı koyuyor; kapak kalsın
         local iyi, hata = pcall(update, self)
+        if secik then self.entry.dim = secik end
         kapaksiz = nil
         if not iyi then error(hata, 0) end
         rafa_koy(self)
@@ -1398,7 +1419,31 @@ local function kapak_yamasi()
         resmi_birak(self)
         if birak then return birak(self, ...) end
     end
-    function Oge:paintTo(bb, x, y)
+    -- Seçim kipi: kapağın sağ alt köşesinde boş daire, seçilince siyah daire içinde tik. Saklanan resmin üstüne çizilir.
+    local function secim_isareti(self, bb, x, y)
+        local secim = self._rm_yazi and not self._rm_klasor and secim_kumesi(self.menu)
+        if not secim then return end
+        local k = self._rm_kapak or { x = 0, y = 0, w = self.width, h = self.height }
+        local b, a, secili = px(30), px(5), self.entry.dim
+        if secili then bb:lightenRect(x + k.x, y + k.y, k.w, k.h, 0.35) end
+        local s = IconWidget:new{ icon = secili and "rm.secili" or "rm.secilmedi", width = b, height = b, alpha = true }
+        s:paintTo(bb, x + k.x + k.w - b - a, y + k.y + k.h - b - a); s:free()
+    end
+    local dokun = Oge.onTapSelect
+    function Oge:onTapSelect(...)
+        local secim = self._rm_yazi and not self._rm_klasor and secim_kumesi(self.menu)
+        if not secim then return dokun(self, ...) end
+        local o, m = self.entry, self.menu -- yalnız bu kapak ve üstteki sayı yenilenir, öteki kapaklar kıpırdamaz
+        o.dim = not o.dim and true or nil
+        secim[m.name == "collections" and o.file or o.path or o.file] = o.dim
+        local ust = m.title_bar or m.custom_title_bar
+        local d = self.dimen:copy()
+        d.h = math.max(d.h, self.height)
+        UIManager:setDirty(m.show_parent or m, "ui", d)
+        if ust and ust.dimen then UIManager:setDirty(nil, "ui", ust.dimen) end
+        return true
+    end
+    local function ciz(self, bb, x, y)
         izi_sil(self.menu)
         local ad = self.menu.name
         local en, boy = self.width, self.height + px(YAZI_Y)
@@ -1419,6 +1464,7 @@ local function kapak_yamasi()
                 sol = kapak.dimen.x
                 en = kapak.dimen.w
                 local k = kapak.dimen
+                self._rm_kapak = { x = k.x - x, y = k.y - y, w = k.w, h = k.h }
                 local iyi, h = pcall(koyulastir, bb, k.x, k.y, k.w, k.h)
                 if not iyi and ffi_var then ffi_var = false; logger.warn("kitaplık, kapak koyuluğu:", h) end
                 yumusat(bb, k, self._rm_yigin)
@@ -1448,6 +1494,11 @@ local function kapak_yamasi()
             logger.warn("reMarkable yaması, yazı:", hata)
             self._rm_yazi = false
         end
+    end
+    function Oge:paintTo(bb, x, y)
+        ciz(self, bb, x, y)
+        local ok, hata = pcall(secim_isareti, self, bb, x, y)
+        if not ok then logger.warn("kitaplık, seçim işareti:", hata) end
     end
 
     UIManager:nextTick(function()
