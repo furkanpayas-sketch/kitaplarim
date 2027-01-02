@@ -46,7 +46,7 @@ local function hakkinda()
     local P, Y = package.loaded["rm_pencere"], package.loaded["rm_yenilik"]
     local en, p = P.en(), P.pencere{ name = "rm_hakkinda" }
     p:kur({
-        P.baslik(SISTEM, Y and "Sürüm " .. Y.yapi or nil, en), P.bosluk(14),
+        P.baslik(SISTEM .. " hakkında", Y and "Sürüm " .. Y.yapi or nil, en), P.bosluk(14),
         P.yazi("Kobo'n için sade, Türkçe okuma ekranı.", 19, nil, en), P.bosluk(12),
         P.yazi("KOReader üzerine kurulmuştur (" .. tostring(require("version"):getCurrentRevision()) .. ").", 15, nil, en), P.bosluk(4),
         P.yazi("Affero GPL v3 lisansıyla dağıtılır.", 15, nil, en), P.bosluk(4),

@@ -2,13 +2,13 @@
 -- İlk kurulumda kısa tanıtım, her sistem yeniliğinden sonra "Neler yeni" kitaplık açılınca bir kez kendiliğinden gelir.
 -- YENİ SÜRÜM: SURUM'u bir artır, YENI'nin yazılarını ve kartlarını değiştir; yeni özelliğin kartını aşağıdaki KART'a ekle.
 -- Çizimler: icons/rm.nasil-*.svg (tasarım/nasıl kullanılır çizimleri/ciz.py üretir). Kapatmak için bu dosyayı silin.
-local SURUM = 15
+local SURUM = 16
 local YENI = {
     yazi = {
-        { "rm.yildiz", "Sistemin artık bir adı var: Kobo Duo." },
-        { "rm.ev", "Ana sayfan yerinde, adı yine Kitaplarım." },
-        { "rm.liste", "Kobo'nun kendi menüsündeki düğmede de artık Kobo Duo yazar." },
-        { "rm.cihaz", "Hangi sürümü kullandığını Cihaz ayarlarındaki Kobo Duo hakkında satırında görürsün." },
+        { "rm.oyun", "Kelime oyunu geldi: soruyu oku, cevabı harf harf bul." },
+        { "rm.acikkitap", "Tefsir yarışması da var: sûreler, peygamberler ve tefsir kelimeleri." },
+        { "rm.liste", "İkisi de Listelerim'de. Yarıda bırakırsan kaldığın sorudan sürer." },
+        { "rm.yildiz", "Bilemezsen Harf al'a dokun. Her harf 100 puan düşürür." },
     },
     kart = {},
 }

@@ -723,7 +723,7 @@ end
 local Kartlar = Ekran:extend{}
 local SIMGE = { ["Alışveriş"] = "rm.kututik", ["Yapılacaklar"] = "rm.kutu", ["İşler"] = "rm.liste", ["Notlar"] = "rm.not",
     ["Arapça öğreniyorum"] = "rm.sozluk", ["İngilizce öğreniyorum"] = "rm.sozluk", ["Kelimelerim"] = "rm.sozluk", ["Tefsir notlarım"] = "rm.not",
-    ["Tefsir takibi"] = "rm.devam", ["Okuma takvimi"] = "rm.istatistik" }
+    ["Tefsir takibi"] = "rm.devam", ["Okuma takvimi"] = "rm.istatistik", ["Kelime oyunu"] = "rm.oyun", ["Tefsir yarışması"] = "rm.acikkitap" }
 -- Öbür yamaların kartı bir satıra sığsın: kart çizilmez, yalnız adı, bilgisi ve dokununca yapacağı iş alınır
 function Kartlar:kart_oku(k)
     local yazilar, sil, dokun, asil = {}, {}, nil, {}
@@ -757,7 +757,8 @@ function Kartlar:listeler()
 end
 function Kartlar:calismalar()
     local t, kelimelerim = {}, package.loaded["rm_kelimelerim"] -- 2-kelimelerim.lua
-    for _, k in ipairs({ package.loaded["rm_arapca"] or kelimelerim or false, package.loaded["rm_ingilizce"] or false, package.loaded["rm_tefsir_notlari"] or false, package.loaded["rm_sure_takip"] or false, package.loaded["rm_takvim"] or false }) do
+    for _, k in ipairs({ package.loaded["rm_arapca"] or kelimelerim or false, package.loaded["rm_ingilizce"] or false, package.loaded["rm_tefsir_notlari"] or false, package.loaded["rm_sure_takip"] or false, package.loaded["rm_takvim"] or false,
+        (package.loaded["rm_yarisma"] or {})[1] or false, (package.loaded["rm_yarisma"] or {})[2] or false }) do
         if k and not (k.yok and k.yok()) then
             if k.kart then t[#t + 1] = self:kart_oku(k)
             elseif k == kelimelerim then
